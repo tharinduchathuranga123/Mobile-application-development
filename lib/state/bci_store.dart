@@ -3,195 +3,103 @@ import 'package:flutter/foundation.dart';
 import '../models/course.dart';
 import '../models/employee.dart';
 import '../models/student.dart';
+import 'course_repository.dart';
+import 'employee_repository.dart';
+import 'enrollment_service.dart';
+import 'payroll_service.dart';
+import 'student_repository.dart';
 
 class BciStore extends ChangeNotifier {
-  final List<Student> _students = <Student>[
-    const Student(
-      id: 'BCI-2026-001',
-      name: 'Ayesha Perera',
-      email: 'ayesha@students.bci.lk',
-      program: 'BSc Software Engineering',
-      intake: 'February 2026',
-      status: 'Active',
-    ),
-    const Student(
-      id: 'BCI-2026-002',
-      name: 'Nimal Fernando',
-      email: 'nimal@students.bci.lk',
-      program: 'BSc Information Technology',
-      intake: 'February 2026',
-      status: 'Active',
-    ),
-    const Student(
-      id: 'BCI-2025-118',
-      name: 'Tharushi Silva',
-      email: 'tharushi@students.bci.lk',
-      program: 'BSc Computer Science',
-      intake: 'September 2025',
-      status: 'Active',
-    ),
-  ];
+  BciStore()
+      : _studentRepository = StudentRepository.seeded(),
+        _courseRepository = CourseRepository.seeded(),
+        _employeeRepository = EmployeeRepository.seeded() {
+    _enrollmentService = EnrollmentService(courseRepository: _courseRepository);
+    _payrollService = PayrollService(_employeeRepository);
+  }
 
-  final List<Employee> _employees = <Employee>[
-    const Employee(
-      id: 'EMP-001',
-      name: 'Dr. Amal Jayasinghe',
-      department: 'School of Computing',
-      designation: 'Senior Lecturer',
-      basicSalary: 185000,
-      allowances: 35000,
-      overtime: 12000,
-      deductions: 8500,
-      tax: 17500,
-    ),
-    const Employee(
-      id: 'EMP-002',
-      name: 'Rashmi Perera',
-      department: 'Finance',
-      designation: 'Finance Officer',
-      basicSalary: 125000,
-      allowances: 22000,
-      overtime: 6500,
-      deductions: 5000,
-      tax: 9500,
-    ),
-    const Employee(
-      id: 'EMP-003',
-      name: 'Kamal Fernando',
-      department: 'Administration',
-      designation: 'Management Assistant',
-      basicSalary: 95000,
-      allowances: 18000,
-      overtime: 8000,
-      deductions: 3500,
-      tax: 4200,
-    ),
-  ];
+  final StudentRepository _studentRepository;
+  final CourseRepository _courseRepository;
+  final EmployeeRepository _employeeRepository;
+  late final EnrollmentService _enrollmentService;
+  late final PayrollService _payrollService;
 
-  final List<Course> _courses = <Course>[
-    const Course(
-      id: 'COURSE-001',
-      name: 'Software Engineering',
-      instructor: 'Dr. Amal Jayasinghe',
-      credits: 3,
-      description: 'Core software development principles',
-    ),
-    const Course(
-      id: 'COURSE-002',
-      name: 'Database Systems',
-      instructor: 'Prof. Nirosha',
-      credits: 3,
-      description: 'Relational database design and SQL',
-    ),
-  ];
+  List<Student> get students => _studentRepository.students;
+  List<Employee> get employees => _employeeRepository.employees;
+  List<Course> get courses => _courseRepository.courses;
 
-  final Map<String, List<String>> _enrollments = <String, List<String>>{};
-
-  List<Student> get students => List<Student>.unmodifiable(_students);
-  List<Employee> get employees => List<Employee>.unmodifiable(_employees);
-  List<Course> get courses => List<Course>.unmodifiable(_courses);
-
-  int get activeStudentCount =>
-      _students.where((Student student) => student.status == 'Active').length;
-
-  int get totalStudents => _students.length;
-
-  int get totalCourses => _courses.length;
-
-  int get totalEnrollments => _enrollments.values
-      .fold<int>(0, (int sum, List<String> ids) => sum + ids.length);
-
-  double get monthlyPayrollTotal => _employees.fold<double>(
-        0,
-        (double sum, Employee employee) => sum + employee.netSalary,
-      );
+  int get activeStudentCount => _studentRepository.activeStudentCount;
+  int get totalStudents => _studentRepository.count;
+  int get totalCourses => _courseRepository.count;
+  int get totalEnrollments => _enrollmentService.totalEnrollments;
+  double get monthlyPayrollTotal => _payrollService.monthlyPayrollTotal;
 
   void addStudent(Student student) {
-    _students.insert(0, student);
+    _studentRepository.add(student);
     // ignore: avoid_print
     print('DEBUG: addStudent called for ${student.name}');
     notifyListeners();
   }
 
   void updateStudent(Student student) {
-    final int index =
-        _students.indexWhere((Student item) => item.id == student.id);
+    final int index = _studentRepository.students
+        .indexWhere((Student item) => item.id == student.id);
     if (index != -1) {
-      _students[index] = student;
+      _studentRepository.update(student);
       notifyListeners();
     }
   }
 
   void removeStudent(String studentId) {
-    _students.removeWhere((Student student) => student.id == studentId);
-    _enrollments.remove(studentId);
+    _studentRepository.remove(studentId);
+    _enrollmentService.removeStudentEnrollments(studentId);
     notifyListeners();
   }
 
   void addEmployee(Employee employee) {
-    _employees.add(employee);
+    _employeeRepository.add(employee);
     notifyListeners();
   }
 
   void removeEmployee(String employeeId) {
-    _employees.removeWhere((Employee employee) => employee.id == employeeId);
+    _employeeRepository.remove(employeeId);
     notifyListeners();
   }
 
   void addCourse(Course course) {
-    _courses.add(course);
+    _courseRepository.add(course);
     notifyListeners();
   }
 
   void updateCourse(Course course) {
-    final int index =
-        _courses.indexWhere((Course item) => item.id == course.id);
+    final int index = _courseRepository.courses
+        .indexWhere((Course item) => item.id == course.id);
     if (index != -1) {
-      _courses[index] = course;
+      _courseRepository.update(course);
       notifyListeners();
     }
   }
 
   void removeCourse(String courseId) {
-    _courses.removeWhere((Course course) => course.id == courseId);
-    _enrollments.forEach((String studentId, List<String> courseIds) {
-      courseIds.remove(courseId);
-    });
-    _enrollments.removeWhere(
-        (String studentId, List<String> courseIds) => courseIds.isEmpty);
+    _courseRepository.remove(courseId);
+    _enrollmentService.removeCourseEnrollments(courseId);
     notifyListeners();
   }
 
   bool enrollStudent(String studentId, String courseId) {
-    final List<String> current =
-        _enrollments.putIfAbsent(studentId, () => <String>[]);
-    if (current.contains(courseId)) {
-      return false;
+    final bool result = _enrollmentService.enrollStudent(studentId, courseId);
+    if (result) {
+      notifyListeners();
     }
-    current.add(courseId);
-    notifyListeners();
-    return true;
+    return result;
   }
 
   void removeEnrollment(String studentId, String courseId) {
-    final List<String>? current = _enrollments[studentId];
-    if (current == null) {
-      return;
-    }
-    current.remove(courseId);
-    if (current.isEmpty) {
-      _enrollments.remove(studentId);
-    }
+    _enrollmentService.removeEnrollment(studentId, courseId);
     notifyListeners();
   }
 
   List<Course> enrolledCoursesForStudent(String studentId) {
-    final List<String>? courseIds = _enrollments[studentId];
-    if (courseIds == null) {
-      return <Course>[];
-    }
-    return _courses
-        .where((Course course) => courseIds.contains(course.id))
-        .toList();
+    return _enrollmentService.enrolledCoursesForStudent(studentId);
   }
 }
