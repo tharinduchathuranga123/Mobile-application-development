@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../models/course.dart';
 import '../state/bci_store.dart';
+import '../widgets/required_field.dart';
+import '../widgets/search_field.dart';
+import '../widgets/confirm_dialog.dart';
 
 class CoursesScreen extends StatefulWidget {
   const CoursesScreen({super.key, required this.store});
@@ -39,13 +42,9 @@ class _CoursesScreenState extends State<CoursesScreen> {
                       ),
                 ),
                 const SizedBox(height: 14),
-                TextField(
-                  decoration: const InputDecoration(
-                    labelText: 'Search courses',
-                    hintText: 'Search by ID, name or instructor',
-                    prefixIcon: Icon(Icons.search),
-                    border: OutlineInputBorder(),
-                  ),
+                SearchField(
+                  label: 'Search courses',
+                  hint: 'Search by ID, name or instructor',
                   onChanged: (String value) => setState(() => _query = value),
                 ),
               ],
@@ -102,20 +101,10 @@ class _CoursesScreenState extends State<CoursesScreen> {
   }
 
   Future<void> _confirmDelete(Course course) async {
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: const Text('Delete course'),
-        content: Text('Delete ${course.name} from the system?'),
-        actions: <Widget>[
-          TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel')),
-          FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete')),
-        ],
-      ),
+    final bool? confirmed = await showConfirmDialog(
+      context,
+      title: 'Delete course',
+      message: 'Delete ${course.name} from the system?',
     );
 
     if (confirmed == true) {
@@ -191,17 +180,11 @@ class _CourseDialogState extends State<_CourseDialog> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                _RequiredField(controller: _idController, label: 'Course ID'),
-                _RequiredField(
-                    controller: _nameController, label: 'Course Name'),
-                _RequiredField(
-                    controller: _instructorController, label: 'Instructor'),
-                _RequiredField(
-                    controller: _creditsController,
-                    label: 'Credits',
-                    numeric: true),
-                _RequiredField(
-                    controller: _descriptionController, label: 'Description'),
+                RequiredField(controller: _idController, label: 'Course ID'),
+                RequiredField(controller: _nameController, label: 'Course Name'),
+                RequiredField(controller: _instructorController, label: 'Instructor'),
+                RequiredField(controller: _creditsController, label: 'Credits', numeric: true),
+                RequiredField(controller: _descriptionController, label: 'Description'),
               ],
             ),
           ),
@@ -235,35 +218,3 @@ class _CourseDialogState extends State<_CourseDialog> {
   }
 }
 
-class _RequiredField extends StatelessWidget {
-  const _RequiredField(
-      {required this.controller, required this.label, this.numeric = false});
-
-  final TextEditingController controller;
-  final String label;
-  final bool numeric;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextFormField(
-        controller: controller,
-        keyboardType: numeric
-            ? const TextInputType.numberWithOptions(decimal: false)
-            : TextInputType.text,
-        decoration: InputDecoration(
-            labelText: label, border: const OutlineInputBorder()),
-        validator: (String? value) {
-          if (value == null || value.trim().isEmpty) {
-            return '$label is required.';
-          }
-          if (numeric && int.tryParse(value.trim()) == null) {
-            return 'Enter a valid integer.';
-          }
-          return null;
-        },
-      ),
-    );
-  }
-}

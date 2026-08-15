@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../models/student.dart';
 import '../state/bci_store.dart';
+import '../widgets/required_field.dart';
+import '../widgets/search_field.dart';
+import '../widgets/confirm_dialog.dart';
 
 class StudentsScreen extends StatefulWidget {
   const StudentsScreen({super.key, required this.store});
@@ -44,13 +47,9 @@ class _StudentsScreenState extends State<StudentsScreen> {
                       ),
                 ),
                 const SizedBox(height: 14),
-                TextField(
-                  decoration: const InputDecoration(
-                    labelText: 'Search students',
-                    hintText: 'Search by ID, name or programme',
-                    prefixIcon: Icon(Icons.search),
-                    border: OutlineInputBorder(),
-                  ),
+                SearchField(
+                  label: 'Search students',
+                  hint: 'Search by ID, name or programme',
                   onChanged: (String value) => setState(() => _query = value),
                 ),
               ],
@@ -130,22 +129,10 @@ class _StudentsScreenState extends State<StudentsScreen> {
   }
 
   Future<void> _confirmDelete(Student student) async {
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: const Text('Delete student'),
-        content: Text('Delete ${student.name} from the system?'),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final bool? confirmed = await showConfirmDialog(
+      context,
+      title: 'Delete student',
+      message: 'Delete ${student.name} from the system?',
     );
 
     if (confirmed == true && mounted) {
@@ -260,18 +247,18 @@ class _StudentDialogState extends State<_StudentDialog> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                _RequiredField(controller: _idController, label: 'Student ID'),
-                _RequiredField(controller: _nameController, label: 'Full Name'),
-                _RequiredField(
+                RequiredField(controller: _idController, label: 'Student ID'),
+                RequiredField(controller: _nameController, label: 'Full Name'),
+                RequiredField(
                   controller: _emailController,
                   label: 'Email',
                   keyboardType: TextInputType.emailAddress,
                 ),
-                _RequiredField(
+                RequiredField(
                   controller: _programmeController,
                   label: 'Programme',
                 ),
-                _RequiredField(controller: _intakeController, label: 'Intake'),
+                RequiredField(controller: _intakeController, label: 'Intake'),
               ],
             ),
           ),
@@ -307,38 +294,3 @@ class _StudentDialogState extends State<_StudentDialog> {
   }
 }
 
-class _RequiredField extends StatelessWidget {
-  const _RequiredField({
-    required this.controller,
-    required this.label,
-    this.keyboardType,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final TextInputType? keyboardType;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextFormField(
-        controller: controller,
-        keyboardType: keyboardType,
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-        ),
-        validator: (String? value) {
-          if (value == null || value.trim().isEmpty) {
-            return '$label is required.';
-          }
-          if (label == 'Email' && !value.contains('@')) {
-            return 'Enter a valid email address.';
-          }
-          return null;
-        },
-      ),
-    );
-  }
-}
