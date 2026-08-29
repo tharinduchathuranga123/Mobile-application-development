@@ -3,11 +3,11 @@ import 'package:flutter/foundation.dart';
 import '../models/course.dart';
 import '../models/employee.dart';
 import '../models/student.dart';
-import 'course_repository.dart';
-import 'employee_repository.dart';
+import '../repositories/course_repository.dart';
+import '../repositories/employee_repository.dart';
+import '../repositories/student_repository.dart';
 import 'enrollment_service.dart';
 import 'payroll_service.dart';
-import 'student_repository.dart';
 
 class BciStore extends ChangeNotifier {
   BciStore()

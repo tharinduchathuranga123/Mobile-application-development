@@ -1,4 +1,4 @@
-import 'employee_repository.dart';
+import '../repositories/employee_repository.dart';
 
 class PayrollService {
   PayrollService(this._employeeRepository);

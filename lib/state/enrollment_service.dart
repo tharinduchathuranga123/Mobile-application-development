@@ -1,5 +1,5 @@
 import '../models/course.dart';
-import 'course_repository.dart';
+import '../repositories/course_repository.dart';
 
 class EnrollmentService {
   EnrollmentService({required CourseRepository courseRepository})
