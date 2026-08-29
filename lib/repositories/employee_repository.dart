@@ -1,3 +1,4 @@
+// MODEL layer – Data access for Employee records.
 import '../models/employee.dart';
 
 class EmployeeRepository {

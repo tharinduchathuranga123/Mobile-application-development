@@ -1,3 +1,4 @@
+// MODEL layer – Data access for Course records.
 import '../models/course.dart';
 
 class CourseRepository {

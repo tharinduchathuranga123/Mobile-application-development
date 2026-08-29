@@ -1,17 +1,36 @@
+// Tests updated to use the MVC controller and repository layer instead of
+// the removed BciStore. Each controller is wired manually with its repository
+// and service — matching the same wiring done in main.dart.
+import 'package:bci_management_system/controllers/course_controller.dart';
+import 'package:bci_management_system/controllers/enrollment_controller.dart';
+import 'package:bci_management_system/controllers/student_controller.dart';
 import 'package:bci_management_system/models/course.dart';
 import 'package:bci_management_system/models/student.dart';
-import 'package:bci_management_system/state/bci_store.dart';
+import 'package:bci_management_system/repositories/course_repository.dart';
+import 'package:bci_management_system/repositories/student_repository.dart';
+import 'package:bci_management_system/services/enrollment_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('BciStore course and enrollment behavior', () {
-    late BciStore store;
+  group('MVC Controllers – course and enrollment behavior', () {
+    late StudentController studentController;
+    late CourseController courseController;
+    late EnrollmentController enrollmentController;
 
     setUp(() {
-      store = BciStore();
+      // Wire the Model layer (repositories + services).
+      final StudentRepository studentRepo = StudentRepository.seeded();
+      final CourseRepository courseRepo = CourseRepository.seeded();
+      final EnrollmentService enrollmentService =
+          EnrollmentService(courseRepository: courseRepo);
+
+      // Wire the Controller layer.
+      studentController = StudentController(studentRepo);
+      courseController = CourseController(courseRepo);
+      enrollmentController = EnrollmentController(enrollmentService);
     });
 
-    test('adds, updates, and removes courses', () {
+    test('CourseController: adds, updates, and removes courses', () {
       const Course course = Course(
         id: 'C-101',
         name: 'Algorithms',
@@ -20,8 +39,10 @@ void main() {
         description: 'Core course',
       );
 
-      store.addCourse(course);
-      expect(store.courses.any((Course item) => item.id == course.id), isTrue);
+      courseController.addCourse(course);
+      expect(
+          courseController.courses.any((Course item) => item.id == course.id),
+          isTrue);
 
       const Course updated = Course(
         id: 'C-101',
@@ -30,16 +51,22 @@ void main() {
         credits: 4,
         description: 'Updated',
       );
-      store.updateCourse(updated);
+      courseController.updateCourse(updated);
       expect(
-          store.courses.singleWhere((Course item) => item.id == course.id).name,
+          courseController.courses
+              .singleWhere((Course item) => item.id == course.id)
+              .name,
           'Advanced Algorithms');
 
-      store.removeCourse(course.id);
-      expect(store.courses.any((Course item) => item.id == course.id), isFalse);
+      courseController.removeCourse(course.id);
+      expect(
+          courseController.courses.any((Course item) => item.id == course.id),
+          isFalse);
     });
 
-    test('prevents duplicate enrollments and tracks totals', () {
+    test(
+        'EnrollmentController: prevents duplicate enrollments and tracks totals',
+        () {
       const Student student = Student(
         id: 'S-100',
         name: 'Test Student',
@@ -48,7 +75,7 @@ void main() {
         intake: '2026',
         status: 'Active',
       );
-      store.addStudent(student);
+      studentController.addStudent(student);
 
       const Course course = Course(
         id: 'C-200',
@@ -57,16 +84,21 @@ void main() {
         credits: 3,
         description: 'DB',
       );
-      store.addCourse(course);
+      courseController.addCourse(course);
 
-      expect(store.enrollStudent(student.id, course.id), isTrue);
-      expect(store.enrollStudent(student.id, course.id), isFalse);
-      expect(store.enrolledCoursesForStudent(student.id).length, 1);
-      expect(store.totalEnrollments, 1);
+      expect(enrollmentController.enrollStudent(student.id, course.id), isTrue);
+      expect(
+          enrollmentController.enrollStudent(student.id, course.id), isFalse);
+      expect(
+          enrollmentController
+              .enrolledCoursesForStudent(student.id)
+              .length,
+          1);
+      expect(enrollmentController.totalEnrollments, 1);
 
-      store.removeEnrollment(student.id, course.id);
-      expect(store.enrolledCoursesForStudent(student.id), isEmpty);
+      enrollmentController.removeEnrollment(student.id, course.id);
+      expect(
+          enrollmentController.enrolledCoursesForStudent(student.id), isEmpty);
     });
   });
 }
-//comment

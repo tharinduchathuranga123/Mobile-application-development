@@ -1,36 +1,37 @@
+// VIEW layer – Student management screen.
+// Delegates all data access and mutations to StudentController and
+// EnrollmentController; contains NO business logic of its own.
 import 'package:flutter/material.dart';
 
+import '../controllers/enrollment_controller.dart';
+import '../controllers/student_controller.dart';
 import '../models/student.dart';
-import '../state/bci_store.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/required_field.dart';
 import '../widgets/search_field.dart';
-import '../widgets/confirm_dialog.dart';
 
-class StudentsScreen extends StatefulWidget {
-  const StudentsScreen({super.key, required this.store});
+class StudentsView extends StatefulWidget {
+  const StudentsView({
+    super.key,
+    required this.studentController,
+    required this.enrollmentController,
+  });
 
-  final BciStore store;
+  final StudentController studentController;
+  final EnrollmentController enrollmentController;
 
   @override
-  State<StudentsScreen> createState() => _StudentsScreenState();
+  State<StudentsView> createState() => _StudentsViewState();
 }
 
-class _StudentsScreenState extends State<StudentsScreen> {
+class _StudentsViewState extends State<StudentsView> {
   String _query = '';
 
   @override
   Widget build(BuildContext context) {
+    // Filtering is delegated to the controller – the View only renders.
     final List<Student> students =
-        widget.store.students.where((Student student) {
-      final String search = _query.toLowerCase();
-      return student.id.toLowerCase().contains(search) ||
-          student.name.toLowerCase().contains(search) ||
-          student.program.toLowerCase().contains(search);
-    }).toList();
-
-    // ignore: avoid_print
-    print(
-        'DEBUG: StudentsScreen.build students=${students.map((s) => s.name).toList()} ids=${students.map((s) => s.id).toList()} query=$_query');
+        widget.studentController.filteredStudents(_query);
 
     return Scaffold(
       body: Column(
@@ -77,7 +78,8 @@ class _StudentsScreenState extends State<StudentsScreen> {
                           title: Text(
                             student.name,
                             key: Key('studentName-${student.id}'),
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,7 +100,8 @@ class _StudentsScreenState extends State<StudentsScreen> {
                                 _confirmDelete(student);
                               }
                             },
-                            itemBuilder: (_) => const <PopupMenuEntry<String>>[
+                            itemBuilder: (_) =>
+                                const <PopupMenuEntry<String>>[
                               PopupMenuItem<String>(
                                 value: 'view',
                                 child: Text('View'),
@@ -136,7 +139,9 @@ class _StudentsScreenState extends State<StudentsScreen> {
     );
 
     if (confirmed == true && mounted) {
-      widget.store.removeStudent(student.id);
+      // Also cascade-remove all enrollments via EnrollmentController.
+      widget.enrollmentController.removeStudentEnrollments(student.id);
+      widget.studentController.removeStudent(student.id);
     }
   }
 
@@ -164,7 +169,9 @@ class _StudentsScreenState extends State<StudentsScreen> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 6),
-              ...widget.store.enrolledCoursesForStudent(student.id).map(
+              ...widget.enrollmentController
+                  .enrolledCoursesForStudent(student.id)
+                  .map(
                     (course) => Text('• ${course.name}'),
                   ),
             ],
@@ -183,21 +190,24 @@ class _StudentsScreenState extends State<StudentsScreen> {
   Future<void> _showAddStudentDialog({Student? student}) async {
     final Student? updatedStudent = await showDialog<Student>(
       context: context,
-      builder: (BuildContext dialogContext) => _StudentDialog(student: student),
+      builder: (BuildContext dialogContext) =>
+          _StudentDialog(student: student),
     );
 
     if (updatedStudent != null && mounted) {
       if (student == null) {
-        widget.store.addStudent(updatedStudent);
+        widget.studentController.addStudent(updatedStudent);
       } else {
-        widget.store.updateStudent(updatedStudent);
+        widget.studentController.updateStudent(updatedStudent);
       }
     }
   }
 }
 
+// ── Student form dialog ───────────────────────────────────────────────────────
+
 class _StudentDialog extends StatefulWidget {
-  const _StudentDialog({super.key, this.student});
+  const _StudentDialog({this.student});
 
   final Student? student;
 
@@ -218,7 +228,8 @@ class _StudentDialogState extends State<_StudentDialog> {
     super.initState();
     _idController = TextEditingController(text: widget.student?.id ?? '');
     _nameController = TextEditingController(text: widget.student?.name ?? '');
-    _emailController = TextEditingController(text: widget.student?.email ?? '');
+    _emailController =
+        TextEditingController(text: widget.student?.email ?? '');
     _programmeController =
         TextEditingController(text: widget.student?.program ?? '');
     _intakeController =
@@ -238,7 +249,8 @@ class _StudentDialogState extends State<_StudentDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.student == null ? 'Register Student' : 'Edit Student'),
+      title:
+          Text(widget.student == null ? 'Register Student' : 'Edit Student'),
       content: SizedBox(
         width: 480,
         child: Form(
@@ -258,7 +270,8 @@ class _StudentDialogState extends State<_StudentDialog> {
                   controller: _programmeController,
                   label: 'Programme',
                 ),
-                RequiredField(controller: _intakeController, label: 'Intake'),
+                RequiredField(
+                    controller: _intakeController, label: 'Intake'),
               ],
             ),
           ),
@@ -293,4 +306,3 @@ class _StudentDialogState extends State<_StudentDialog> {
     );
   }
 }
-

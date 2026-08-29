@@ -1,31 +1,37 @@
+// VIEW layer – Course management screen.
+// Delegates all data access and mutations to CourseController; contains
+// NO business logic of its own.
 import 'package:flutter/material.dart';
 
+import '../controllers/course_controller.dart';
+import '../controllers/enrollment_controller.dart';
 import '../models/course.dart';
-import '../state/bci_store.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/required_field.dart';
 import '../widgets/search_field.dart';
-import '../widgets/confirm_dialog.dart';
 
-class CoursesScreen extends StatefulWidget {
-  const CoursesScreen({super.key, required this.store});
+class CoursesView extends StatefulWidget {
+  const CoursesView({
+    super.key,
+    required this.courseController,
+    required this.enrollmentController,
+  });
 
-  final BciStore store;
+  final CourseController courseController;
+  final EnrollmentController enrollmentController;
 
   @override
-  State<CoursesScreen> createState() => _CoursesScreenState();
+  State<CoursesView> createState() => _CoursesViewState();
 }
 
-class _CoursesScreenState extends State<CoursesScreen> {
+class _CoursesViewState extends State<CoursesView> {
   String _query = '';
 
   @override
   Widget build(BuildContext context) {
-    final List<Course> courses = widget.store.courses.where((Course course) {
-      final String search = _query.toLowerCase();
-      return course.id.toLowerCase().contains(search) ||
-          course.name.toLowerCase().contains(search) ||
-          course.instructor.toLowerCase().contains(search);
-    }).toList();
+    // Filtering is delegated to the controller – the View only renders.
+    final List<Course> courses =
+        widget.courseController.filteredCourses(_query);
 
     return Scaffold(
       body: Column(
@@ -65,8 +71,8 @@ class _CoursesScreenState extends State<CoursesScreen> {
                           leading: CircleAvatar(
                               child: Text(course.name[0].toUpperCase())),
                           title: Text(course.name,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w600)),
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w600)),
                           subtitle: Text(
                               '${course.id}\n${course.instructor}\n${course.description}'),
                           isThreeLine: true,
@@ -78,7 +84,8 @@ class _CoursesScreenState extends State<CoursesScreen> {
                                 _confirmDelete(course);
                               }
                             },
-                            itemBuilder: (_) => const <PopupMenuEntry<String>>[
+                            itemBuilder: (_) =>
+                                const <PopupMenuEntry<String>>[
                               PopupMenuItem<String>(
                                   value: 'edit', child: Text('Edit')),
                               PopupMenuItem<String>(
@@ -107,29 +114,34 @@ class _CoursesScreenState extends State<CoursesScreen> {
       message: 'Delete ${course.name} from the system?',
     );
 
-    if (confirmed == true) {
-      widget.store.removeCourse(course.id);
+    if (confirmed == true && mounted) {
+      // Cascade-remove all enrollments for this course via EnrollmentController.
+      widget.enrollmentController.removeCourseEnrollments(course.id);
+      widget.courseController.removeCourse(course.id);
     }
   }
 
   Future<void> _showCourseDialog({Course? course}) async {
     final Course? resultCourse = await showDialog<Course>(
       context: context,
-      builder: (BuildContext dialogContext) => _CourseDialog(course: course),
+      builder: (BuildContext dialogContext) =>
+          _CourseDialog(course: course),
     );
 
     if (resultCourse != null && mounted) {
       if (course == null) {
-        widget.store.addCourse(resultCourse);
+        widget.courseController.addCourse(resultCourse);
       } else {
-        widget.store.updateCourse(resultCourse);
+        widget.courseController.updateCourse(resultCourse);
       }
     }
   }
 }
 
+// ── Course form dialog ────────────────────────────────────────────────────────
+
 class _CourseDialog extends StatefulWidget {
-  const _CourseDialog({super.key, this.course});
+  const _CourseDialog({this.course});
 
   final Course? course;
 
@@ -152,8 +164,8 @@ class _CourseDialogState extends State<_CourseDialog> {
     _nameController = TextEditingController(text: widget.course?.name ?? '');
     _instructorController =
         TextEditingController(text: widget.course?.instructor ?? '');
-    _creditsController =
-        TextEditingController(text: widget.course?.credits.toString() ?? '');
+    _creditsController = TextEditingController(
+        text: widget.course?.credits.toString() ?? '');
     _descriptionController =
         TextEditingController(text: widget.course?.description ?? '');
   }
@@ -181,10 +193,17 @@ class _CourseDialogState extends State<_CourseDialog> {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 RequiredField(controller: _idController, label: 'Course ID'),
-                RequiredField(controller: _nameController, label: 'Course Name'),
-                RequiredField(controller: _instructorController, label: 'Instructor'),
-                RequiredField(controller: _creditsController, label: 'Credits', numeric: true),
-                RequiredField(controller: _descriptionController, label: 'Description'),
+                RequiredField(
+                    controller: _nameController, label: 'Course Name'),
+                RequiredField(
+                    controller: _instructorController, label: 'Instructor'),
+                RequiredField(
+                    controller: _creditsController,
+                    label: 'Credits',
+                    numeric: true),
+                RequiredField(
+                    controller: _descriptionController,
+                    label: 'Description'),
               ],
             ),
           ),
@@ -217,4 +236,3 @@ class _CourseDialogState extends State<_CourseDialog> {
     );
   }
 }
-

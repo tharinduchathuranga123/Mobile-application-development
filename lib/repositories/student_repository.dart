@@ -1,3 +1,4 @@
+// MODEL layer – Data access for Student records.
 import '../models/student.dart';
 
 class StudentRepository {
@@ -64,4 +65,3 @@ class StudentRepository {
     return null;
   }
 }
-

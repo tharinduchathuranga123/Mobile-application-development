@@ -1,12 +1,26 @@
+// VIEW layer – Dashboard overview screen.
+// Reads summary data from controllers; contains NO business logic.
 import 'package:flutter/material.dart';
 
-import '../state/bci_store.dart';
+import '../controllers/enrollment_controller.dart';
+import '../controllers/payroll_controller.dart';
+import '../controllers/student_controller.dart';
+import '../controllers/course_controller.dart';
 import '../widgets/summary_card.dart';
 
-class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key, required this.store});
+class DashboardView extends StatelessWidget {
+  const DashboardView({
+    super.key,
+    required this.studentController,
+    required this.courseController,
+    required this.enrollmentController,
+    required this.payrollController,
+  });
 
-  final BciStore store;
+  final StudentController studentController;
+  final CourseController courseController;
+  final EnrollmentController enrollmentController;
+  final PayrollController payrollController;
 
   @override
   Widget build(BuildContext context) {
@@ -39,19 +53,20 @@ class DashboardScreen extends StatelessWidget {
             final List<Widget> cards = <Widget>[
               SummaryCard(
                 title: 'Registered Students',
-                value: store.totalStudents.toString(),
-                subtitle: '${store.activeStudentCount} active students',
+                value: studentController.totalStudents.toString(),
+                subtitle:
+                    '${studentController.activeStudentCount} active students',
                 icon: Icons.school_outlined,
               ),
               SummaryCard(
                 title: 'Courses',
-                value: store.totalCourses.toString(),
+                value: courseController.totalCourses.toString(),
                 subtitle: 'Available academic offerings',
                 icon: Icons.library_books_outlined,
               ),
               SummaryCard(
                 title: 'Enrollments',
-                value: store.totalEnrollments.toString(),
+                value: enrollmentController.totalEnrollments.toString(),
                 subtitle: 'Active student-course links',
                 icon: Icons.assignment_ind_outlined,
               ),

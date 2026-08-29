@@ -1,16 +1,31 @@
+// VIEW layer – Root navigation shell.
+// Listens to all controllers via AnimatedBuilder and wires the top-level
+// navigation (NavigationRail on wide screens, NavigationBar on mobile).
 import 'package:flutter/material.dart';
 
-import '../state/bci_store.dart';
-import 'courses_screen.dart';
-import 'dashboard_screen.dart';
-import 'enrollments_screen.dart';
-import 'payroll_screen.dart';
-import 'students_screen.dart';
+import '../controllers/course_controller.dart';
+import '../controllers/enrollment_controller.dart';
+import '../controllers/payroll_controller.dart';
+import '../controllers/student_controller.dart';
+import 'courses_view.dart';
+import 'dashboard_view.dart';
+import 'enrollments_view.dart';
+import 'payroll_view.dart';
+import 'students_view.dart';
 
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, required this.store});
+  const HomeShell({
+    super.key,
+    required this.studentController,
+    required this.courseController,
+    required this.enrollmentController,
+    required this.payrollController,
+  });
 
-  final BciStore store;
+  final StudentController studentController;
+  final CourseController courseController;
+  final EnrollmentController enrollmentController;
+  final PayrollController payrollController;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -18,31 +33,59 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _selectedIndex = 0;
+
+  // Stable keys preserve each page's state across navigation changes.
   final GlobalKey _dashboardKey = GlobalKey();
   final GlobalKey _studentsKey = GlobalKey();
   final GlobalKey _coursesKey = GlobalKey();
   final GlobalKey _enrollmentsKey = GlobalKey();
   final GlobalKey _payrollKey = GlobalKey();
-  @override
-  void didUpdateWidget(HomeShell oldWidget) {
-    super.didUpdateWidget(oldWidget);
-  }
 
   @override
   Widget build(BuildContext context) {
+    // Rebuilds whenever any controller notifies — single rebuild point.
     return AnimatedBuilder(
-      animation: widget.store,
+      animation: Listenable.merge(<Listenable>[
+        widget.studentController,
+        widget.courseController,
+        widget.enrollmentController,
+        widget.payrollController,
+      ]),
       builder: (BuildContext context, Widget? child) {
         return LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             final bool wide = constraints.maxWidth >= 900;
+
             final List<Widget> pages = <Widget>[
-              DashboardScreen(key: _dashboardKey, store: widget.store),
-              StudentsScreen(key: _studentsKey, store: widget.store),
-              CoursesScreen(key: _coursesKey, store: widget.store),
-              EnrollmentsScreen(key: _enrollmentsKey, store: widget.store),
-              PayrollScreen(key: _payrollKey, store: widget.store),
+              DashboardView(
+                key: _dashboardKey,
+                studentController: widget.studentController,
+                courseController: widget.courseController,
+                enrollmentController: widget.enrollmentController,
+                payrollController: widget.payrollController,
+              ),
+              StudentsView(
+                key: _studentsKey,
+                studentController: widget.studentController,
+                enrollmentController: widget.enrollmentController,
+              ),
+              CoursesView(
+                key: _coursesKey,
+                courseController: widget.courseController,
+                enrollmentController: widget.enrollmentController,
+              ),
+              EnrollmentsView(
+                key: _enrollmentsKey,
+                studentController: widget.studentController,
+                courseController: widget.courseController,
+                enrollmentController: widget.enrollmentController,
+              ),
+              PayrollView(
+                key: _payrollKey,
+                payrollController: widget.payrollController,
+              ),
             ];
+
             if (wide) {
               return Scaffold(
                 appBar: AppBar(

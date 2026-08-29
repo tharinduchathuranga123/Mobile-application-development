@@ -1,12 +1,15 @@
+// VIEW layer – Payroll management screen.
+// Delegates all data and mutations to PayrollController; contains
+// NO business logic of its own.
 import 'package:flutter/material.dart';
 
+import '../controllers/payroll_controller.dart';
 import '../models/employee.dart';
-import '../state/bci_store.dart';
 
-class PayrollScreen extends StatelessWidget {
-  const PayrollScreen({super.key, required this.store});
+class PayrollView extends StatelessWidget {
+  const PayrollView({super.key, required this.payrollController});
 
-  final BciStore store;
+  final PayrollController payrollController;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +42,7 @@ class PayrollScreen extends StatelessWidget {
                       children: <Widget>[
                         const Text('Total Net Payroll'),
                         Text(
-                          _money(store.monthlyPayrollTotal),
+                          _money(payrollController.monthlyPayrollTotal),
                           style: Theme.of(context)
                               .textTheme
                               .headlineSmall
@@ -53,7 +56,7 @@ class PayrollScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          ...store.employees.map(
+          ...payrollController.employees.map(
             (Employee employee) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Card(
@@ -68,12 +71,16 @@ class PayrollScreen extends StatelessWidget {
                   subtitle: Text(
                     '${employee.id} • ${employee.designation}\n${employee.department}',
                   ),
-                  childrenPadding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+                  childrenPadding:
+                      const EdgeInsets.fromLTRB(18, 0, 18, 16),
                   children: <Widget>[
                     _SalaryRow(
-                        label: 'Basic Salary', value: employee.basicSalary),
-                    _SalaryRow(label: 'Allowances', value: employee.allowances),
-                    _SalaryRow(label: 'Overtime', value: employee.overtime),
+                        label: 'Basic Salary',
+                        value: employee.basicSalary),
+                    _SalaryRow(
+                        label: 'Allowances', value: employee.allowances),
+                    _SalaryRow(
+                        label: 'Overtime', value: employee.overtime),
                     const Divider(),
                     _SalaryRow(
                       label: 'Gross Salary',
@@ -81,7 +88,8 @@ class PayrollScreen extends StatelessWidget {
                       bold: true,
                     ),
                     _SalaryRow(
-                        label: 'Other Deductions', value: employee.deductions),
+                        label: 'Other Deductions',
+                        value: employee.deductions),
                     _SalaryRow(label: 'Tax', value: employee.tax),
                     const Divider(),
                     _SalaryRow(
@@ -92,7 +100,8 @@ class PayrollScreen extends StatelessWidget {
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton.icon(
-                        onPressed: () => _confirmDelete(context, employee),
+                        onPressed: () =>
+                            _confirmDelete(context, employee),
                         icon: const Icon(Icons.delete_outline),
                         label: const Text('Remove Employee'),
                       ),
@@ -112,7 +121,8 @@ class PayrollScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _confirmDelete(BuildContext context, Employee employee) async {
+  Future<void> _confirmDelete(
+      BuildContext context, Employee employee) async {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
@@ -132,7 +142,7 @@ class PayrollScreen extends StatelessWidget {
     );
 
     if (confirmed == true) {
-      store.removeEmployee(employee.id);
+      payrollController.removeEmployee(employee.id);
     }
   }
 
@@ -143,12 +153,14 @@ class PayrollScreen extends StatelessWidget {
     );
 
     if (newEmployee != null) {
-      store.addEmployee(newEmployee);
+      payrollController.addEmployee(newEmployee);
     }
   }
 
   static String _money(double value) => 'LKR ${value.toStringAsFixed(2)}';
 }
+
+// ── Salary breakdown row ──────────────────────────────────────────────────────
 
 class _SalaryRow extends StatelessWidget {
   const _SalaryRow({
@@ -180,6 +192,8 @@ class _SalaryRow extends StatelessWidget {
     );
   }
 }
+
+// ── Employee form dialog ──────────────────────────────────────────────────────
 
 class _EmployeeDialog extends StatefulWidget {
   const _EmployeeDialog({Key? key}) : super(key: key);
@@ -240,12 +254,16 @@ class _EmployeeDialogState extends State<_EmployeeDialog> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                _TextEntry(controller: _idController, label: 'Employee ID'),
-                _TextEntry(controller: _nameController, label: 'Full Name'),
                 _TextEntry(
-                    controller: _departmentController, label: 'Department'),
+                    controller: _idController, label: 'Employee ID'),
                 _TextEntry(
-                    controller: _designationController, label: 'Designation'),
+                    controller: _nameController, label: 'Full Name'),
+                _TextEntry(
+                    controller: _departmentController,
+                    label: 'Department'),
+                _TextEntry(
+                    controller: _designationController,
+                    label: 'Designation'),
                 _TextEntry(
                   controller: _basicController,
                   label: 'Basic Salary (LKR)',
@@ -290,10 +308,14 @@ class _EmployeeDialogState extends State<_EmployeeDialog> {
                 name: _nameController.text.trim(),
                 department: _departmentController.text.trim(),
                 designation: _designationController.text.trim(),
-                basicSalary: double.parse(_basicController.text.trim()),
-                allowances: double.parse(_allowancesController.text.trim()),
-                overtime: double.parse(_overtimeController.text.trim()),
-                deductions: double.parse(_deductionsController.text.trim()),
+                basicSalary:
+                    double.parse(_basicController.text.trim()),
+                allowances:
+                    double.parse(_allowancesController.text.trim()),
+                overtime:
+                    double.parse(_overtimeController.text.trim()),
+                deductions:
+                    double.parse(_deductionsController.text.trim()),
                 tax: double.parse(_taxController.text.trim()),
               );
               Navigator.pop(context, employee);
@@ -305,6 +327,8 @@ class _EmployeeDialogState extends State<_EmployeeDialog> {
     );
   }
 }
+
+// ── Reusable text-form field ──────────────────────────────────────────────────
 
 class _TextEntry extends StatelessWidget {
   const _TextEntry({
