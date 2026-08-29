@@ -129,7 +129,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
 }
 
 class _CourseDialog extends StatefulWidget {
-  const _CourseDialog({super.key, this.course});
+  const _CourseDialog({this.course});
 
   final Course? course;
 

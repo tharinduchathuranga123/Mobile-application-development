@@ -197,7 +197,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
 }
 
 class _StudentDialog extends StatefulWidget {
-  const _StudentDialog({super.key, this.student});
+  const _StudentDialog({this.student});
 
   final Student? student;
 
